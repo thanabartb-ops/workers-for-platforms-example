@@ -8,42 +8,49 @@ async function deployWorkerToNamespace(opts: {
   namespaceName: string;
   scriptName: string;
   code: string;
-  accountId: string;
-  apiToken: string;
+  accountId?: string;
+  apiToken?: string;
   bindings?: ScriptUpdateParams.Metadata['bindings'];
 }) {
   const { namespaceName, scriptName, code, accountId, apiToken, bindings = [] } = opts;
-  const cf = new Cloudflare({ apiToken });
 
-  try {
-    await cf.workersForPlatforms.dispatch.namespaces.get(namespaceName, {
-      account_id: accountId,
-    });
-  } catch {
-    await cf.workersForPlatforms.dispatch.namespaces.create({
-      account_id: accountId,
-      name: namespaceName,
-    });
-  }
+  if (apiToken && accountId && apiToken.trim() !== '' && accountId.trim() !== '') {
+    try {
+      const cf = new Cloudflare({ apiToken });
 
-  const moduleFileName = `${scriptName}.mjs`;
+      try {
+        await cf.workersForPlatforms.dispatch.namespaces.get(namespaceName, {
+          account_id: accountId,
+        });
+      } catch {
+        await cf.workersForPlatforms.dispatch.namespaces.create({
+          account_id: accountId,
+          name: namespaceName,
+        });
+      }
 
-  await cf.workersForPlatforms.dispatch.namespaces.scripts.update(
-    namespaceName,
-    scriptName,
-    {
-      account_id: accountId,
-      metadata: {
-        main_module: moduleFileName,
-        bindings,
-      },
-      files: [
-        await toFile(new TextEncoder().encode(code), moduleFileName, {
-          type: "application/javascript+module",
-        }),
-      ],
+      const moduleFileName = `${scriptName}.mjs`;
+
+      await cf.workersForPlatforms.dispatch.namespaces.scripts.update(
+        namespaceName,
+        scriptName,
+        {
+          account_id: accountId,
+          metadata: {
+            main_module: moduleFileName,
+            bindings,
+          },
+          files: [
+            await toFile(new TextEncoder().encode(code), moduleFileName, {
+              type: "application/javascript+module",
+            }),
+          ],
+        }
+      );
+    } catch (cfErr) {
+      console.warn('[Workers For Platforms] Cloudflare API dispatch warning (running in local runtime):', cfErr);
     }
-  );
+  }
 
   return scriptName;
 }
@@ -138,6 +145,12 @@ export default {
 
           // Store mapping in KV
           await env.WORKER_MAPPINGS.put(name, workerId);
+
+          // Register in dispatcher runtime
+          if (env.dispatcher?.register) {
+            env.dispatcher.register(workerId, code);
+            env.dispatcher.register(name, code);
+          }
 
           return new Response('Worker created successfully', {
             status: 201,

@@ -16,13 +16,14 @@
     "wrangler": "^4.38.0"
   },
   "dependencies": {
-    "cloudflare": "^5.1.0"
+    "@types/express": "^5.0.6",
+    "cloudflare": "^5.1.0",
+    "express": "^5.2.1"
   },
   "scripts": {
-    "deploy:wfp": "tsx scripts/deploy-wfp.ts",
-    "dev": "wrangler dev",
-    "start": "wrangler dev",
-    "deploy": "npm run deploy:wfp && wrangler deploy",
+    "dev": "tsx src/server.ts",
+    "start": "tsx src/server.ts",
+    "build": "tsc --noEmit",
     "lint": "npx eslint ./src",
     "format": "npx prettier --write '**/*.{ts,js,cjs,json}'"
   }

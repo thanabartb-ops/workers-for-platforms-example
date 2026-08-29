@@ -1,0 +1,6 @@
+{
+  "name": "Workers for Platforms Example",
+  "description": "Cloudflare Workers for Platforms example app allowing creation and dynamic dispatch of user workers.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
